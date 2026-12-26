@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Moblox — Pocket Islands</title>
+<meta name=description content="Build a tiny floating island in your browser. Stack blocks, change colors and share your creation.">
+<style>
+*{box-sizing:border-box}body{margin:auto;color:#122536;background:#fffbef;font:17px system-ui,sans-serif;max-width:1550px;padding:0 5vw}header,footer,nav,aside{display:flex;align-items:center;justify-content:space-between;gap:10px}header{height:90px}b{font:bold 34px Arial;letter-spacing:-2px}b:before{content:'◆';color:#ff613d;margin-right:9px}button{cursor:pointer;background:#fffdf7;color:inherit;padding:12px 19px;border:2px solid;border-radius:30px;font:bold 15px system-ui;box-shadow:0 3px #122536;touch-action:manipulation}button:active{transform:translateY(3px);box-shadow:none}button:disabled{opacity:.45;cursor:default}#share{background:#122536;color:white;border-color:#122536}main{min-height:74vh;background:radial-gradient(#143e5815 1px,transparent 1.5px) 0 0/19px 19px,#c5edff;border:2px solid;border-radius:32px;display:grid;grid-template-columns:39% 61%;align-items:center;overflow:hidden}article{padding:4vw 0 4vw 4vw}h1{font:1000 clamp(48px,6.3vw,105px)/.94 system-ui;letter-spacing:-.075em;margin:24px 0}em{font-style:normal;color:#2152ed}small{font:bold 13px monospace;letter-spacing:.11em}p{max-width:320px;line-height:1.55}nav{justify-content:flex-start;flex-wrap:wrap;margin-top:28px}#mix{background:#ffdd55}section{text-align:center;padding:15px 0 28px}svg{width:100%;max-height:61vh;display:block;touch-action:manipulation}g[role]{cursor:pointer}g[role]:hover,g:focus{filter:brightness(1.18)}aside{margin:auto;width:fit-content;background:#fffdf7;padding:10px 14px;border:2px solid;border-radius:40px;box-shadow:0 4px}aside button{height:36px;width:36px;padding:0;box-shadow:none}button[aria-pressed=true]{outline:3px solid;outline-offset:2px}footer{padding:22px 0;font-size:14px}a{color:inherit}#note{min-height:24px;margin:13px 0 0;font-size:14px}
+@media(max-width:800px){main{display:block;text-align:center}header{height:72px}article{padding:24px 12px 0}h1{font-size:clamp(34px,8.5vw,62px);margin:10px 0}br{display:none}p{margin:8px auto;font-size:15px}nav{justify-content:center;margin-top:12px}button{padding:9px 12px;font-size:14px}aside button{width:30px;height:30px}aside{gap:8px;padding:9px}section{padding:0 0 18px}footer{font-size:12px}#note{margin:8px auto 0}svg{margin-top:-10px}}
+</style>
+<header><b>moblox</b><button id=share>Share island ↗</button></header>
+<main><article><small>01 / POCKET ISLANDS</small><h1>Build a<br> little<br> <em>world.</em></h1>
+<p>Pick a color and tap a block to stack it. Use the minus tool to carve it back down.</p>
+<nav><button id=mix>Shuffle ↻</button><button id=undo disabled>Undo</button><button id=clearAll>Clear</button></nav>
+<div id=note role=status></div></article>
+<section><svg viewBox="-280 -265 560 510" aria-label="Interactive block island"></svg><aside aria-label="Block tools"></aside></section></main>
+<footer>© Moblox <a href="mailto:support@moblox.rocks">support@moblox.rocks</a></footer>
+<script>
+const $=s=>document.querySelector(s), board=$('svg'), tools=$('aside'),note=$('#note')
+const colors=['#85dc63','#37bcff','#ff795b','#ffd454','#aa8bff','#fff7dc'],names=['Grass','Ocean','Coral','Sun','Lilac','Sand','Remove']
+let pick=0, past=[],world=[]
+function select(i){pick=i;Array.from(tools.children).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));note.textContent=i===6?'Tap a stack to remove its top block.':names[i]+' selected'}
+names.forEach((name,i)=>{let b=document.createElement('button');b.title=name;b.setAttribute('aria-label',name);if(i===6)b.textContent='−';else b.style.background=colors[i];b.onclick=()=>select(i);tools.append(b)})
+select(0);note.textContent=''
+function island(seed){return Array.from({length:81},(_,i)=>{
+let x=i%9,y=Math.floor(i/9),d=Math.hypot(x-3,y-3)+Math.sin(x*3+y+seed)*.85
+return d<1.5?'44445':d<2.6?'440':d<3.6?(i%5?'00':'02'):d<4.45?'5':i%9===7&&y===6?'33':'1'})}
+function draw(){
+let html='<ellipse cy="130" rx="193" ry="76" fill="#4988ac" opacity=".16"/>'
+for(let i=0;i<81;i++){
+let x=i%9,y=Math.floor(i/9),s=world[i]
+html+='<g role="button" tabindex="0" aria-label="Column '+(i+1)+', height '+s.length+'" data-i="'+i+'" transform="translate('+((x-y)*29)+' '+((x+y-8)*15+50)+')">'
+for(let z=0;z<=s.length;z++){
+html+='<g transform="translate(0 '+(-z*29)+')" fill="'+(z?colors[s[z-1]]:'#e6f6ff')+'" stroke="#102d50" stroke-width="1.4" stroke-linejoin="round"><path d="M-29 0L0 -15 29 0V29L0 44 -29 29Z"/><path fill="#132675" fill-opacity=".17" d="M-29 0L0 15V44L-29 29Z"/><path fill="#132675" fill-opacity=".37" d="M29 0L0 15V44L29 29Z"/></g>'}
+html+='</g>'}
+board.innerHTML=html;$('#undo').disabled=!past.length
+}
+function update(w){past.push(world);if(past.length>100)past.shift();world=w;note.textContent='';draw()}
+function play(e){let el=e.target.closest('[data-i]');if(!el)return;let i=+el.dataset.i,w=world.slice();if(pick===6&&!w[i]||pick!==6&&w[i].length>=6){note.textContent=pick===6?'Already at the base.':'Six blocks high! Try another spot.';return}
+w[i]=pick===6?w[i].slice(0,-1):w[i]+pick;update(w);if(e.type==='keydown')board.children[i+1].focus()}
+board.onclick=play;board.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();play(e)}}
+$('#undo').onclick=()=>{world=past.pop();note.textContent='';draw()}
+$('#mix').onclick=()=>update(island(Math.random()*6.28))
+$('#clearAll').onclick=()=>update(Array(81).fill(''))
+$('#share').onclick=async()=>{let url=location.href.split('#')[0]+'#'+world.join('.');try{await navigator.clipboard.writeText(url);note.textContent='Island link copied!'}catch{prompt('Copy your island link',url)}}
+let input=location.hash.slice(1).split('.');world=input.length===81&&input.every(s=>/^[0-5]{0,6}$/.test(s))?input:island(1);draw()
+</script></html>
